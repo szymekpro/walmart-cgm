@@ -1,0 +1,37 @@
+# Production stack for the EC2 server: app + PostgreSQL.
+# Usage on the server: docker compose -f compose.prod.yaml up -d --build
+# Secrets come from .env next to this file (generated from SSM by deploy/fetch-env.sh).
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cgm
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+    volumes:
+      - cgm-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d cgm"]
+      interval: 10s
+      retries: 5
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/cgm
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DEXCOM_USER: ${DEXCOM_USER}
+      DEXCOM_PASS: ${DEXCOM_PASS}
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+    # Bound to localhost only: reach it through an SSH/SSM tunnel, not from the internet.
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  cgm-data:

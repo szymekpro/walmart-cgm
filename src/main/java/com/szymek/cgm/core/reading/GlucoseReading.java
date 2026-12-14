@@ -9,17 +9,23 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 import java.time.Instant;
 
 @Entity
-@Table(name = "glucose_reading")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Table(name = "cgm_glucose_reading")
 public class GlucoseReading {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "reading_time", nullable = false)
+    @Column(name = "reading_ts", nullable = false)
     private Instant readingTime;
 
     @Column(name = "value_mg_dl", nullable = false)
@@ -33,11 +39,8 @@ public class GlucoseReading {
     @Column(nullable = false, length = 32)
     private ReadingSource source;
 
-    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
+    @Column(name = "created_ts", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
-
-    protected GlucoseReading() {
-    }
 
     public GlucoseReading(Instant readingTime, int valueMgDl, TrendDirection trend, ReadingSource source) {
         this.readingTime = readingTime;
@@ -46,32 +49,8 @@ public class GlucoseReading {
         this.source = source;
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public Instant getReadingTime() {
-        return readingTime;
-    }
-
-    public int getValueMgDl() {
-        return valueMgDl;
-    }
-
     /** Value in mmol/L (mg/dL / 18.0), rounded to one decimal place. */
     public double getValueMmolL() {
         return Math.round(valueMgDl / 18.0 * 10) / 10.0;
-    }
-
-    public TrendDirection getTrend() {
-        return trend;
-    }
-
-    public ReadingSource getSource() {
-        return source;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 }
